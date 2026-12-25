@@ -1,0 +1,12 @@
+{
+  "agentName": "Ink Pager Demo",
+  "agentDesc": "Demonstration Agent for rokid-ink-pager pagination, highlight slicing, and viewport adjustment.",
+  "pages": ["pages/index/index"],
+  "entryPagePath": "pages/index/index",
+  "engine": "*",
+  "window": {
+    "navigationBarTitleText": "Ink Pager Demo",
+    "navigationBarBackgroundColor": "#000000",
+    "viewport": { "width": "device-width" }
+  }
+}

@@ -1,0 +1,38 @@
+name: Toolkit checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build:check
+      - run: npm test
+      - name: Smoke test the packed CLI without network access
+        run: |
+          archive="$(npm pack --silent --ignore-scripts)"
+          tar -xOf "$archive" package/LICENSE | cmp LICENSE -
+          node -e "require('node:assert/strict').equal(require('./package.json').license, '0BSD')"
+          demo="$(mktemp -d)"
+          mkdir -p "$demo/agent"
+          echo '{"pages":["pages/index/index"]}' > "$demo/agent/app.json"
+          echo '{"private":true,"scripts":{"build":"node --check agent/lib/ink-pager.js"}}' > "$demo/package.json"
+          cp "$archive" "$demo/kit.tgz"
+          cd "$demo"
+          npm install --offline --ignore-scripts --no-audit --no-fund -D ./kit.tgz
+          npm exec --offline -- rokid-ink-pager init --with-component
+          npm run build
+          npm exec --offline -- rokid-ink-pager check --with-component
