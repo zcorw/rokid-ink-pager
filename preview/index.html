@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>rokid-ink-pager · 原生 Ink 预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b100d; color: #d4e4d9; font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 900px; margin: 32px auto; padding: 24px; }
+    h1 { font-size: 26px; margin: 0 0 8px; }
+    p { color: #9ab5a4; margin-top: 0; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 18px 0; }
+    button, select { font: inherit; color: inherit; background: #111c15; border: 1px solid #3a6349; border-radius: 6px; padding: 6px 12px; }
+    button { cursor: pointer; }
+    button:focus-visible { outline: 2px solid #40ff5e; }
+    .surface { padding: 24px; background: #101a14; border: 1px solid #294735; overflow: auto; border-radius: 10px; }
+    canvas { display: block; background: #000; margin: auto; outline: none; }
+    #status { white-space: pre-wrap; font-size: 13px; color: #9ab5a4; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>rokid-ink-pager · 原生 Ink 预览</h1>
+    <p>演示 CJK 宽标点防重叠分页、行内前缀标注、跨行高亮切片、静态槽位列表与交互式视窗高度/位置调节。</p>
+    <div class="controls">
+      <label>场景
+        <select id="scenario">
+          <option value="cjk">CJK 宽标点 + Emoji + 高亮</option>
+          <option value="annotated">行内编号 [1] + 跨行高亮</option>
+          <option value="list">静态槽位列表模式</option>
+        </select>
+      </label>
+      <label>视口
+        <select id="profile">
+          <option value="glasses">Rokid 眼镜 480×640</option>
+          <option value="full">Agent 480×352</option>
+          <option value="narrow">Agent 448×352</option>
+          <option value="tall">Agent 480×512</option>
+        </select>
+      </label>
+      <button id="up">上滑 (ArrowUp)</button>
+      <button id="down">下滑 (ArrowDown)</button>
+      <button id="enter">单击 / 调视窗 (Enter)</button>
+      <button id="back">双击 / 取消 (Backspace)</button>
+    </div>
+    <div class="surface">
+      <canvas id="canvas" tabindex="0" aria-label="rokid-ink-pager 原生画布"></canvas>
+    </div>
+    <div id="status">正在加载本地官方 Ink 运行时…</div>
+  </main>
+  <script type="module">
+    import { createInkView, getInkVersion } from '/runtime/index.js';
+    const status = document.querySelector('#status');
+    const profiles = { glasses: [480, 640], full: [480, 352], narrow: [448, 352], tall: [480, 512] };
+    let view = null;
+    let busy = false;
+
+    async function openDemo() {
+      if (busy) return;
+      busy = true;
+      status.textContent = '正在加载示例 Agent…';
+      try {
+        if (view) view.destroy();
+        const old = document.querySelector('#canvas');
+        const canvas = old.cloneNode();
+        old.replaceWith(canvas);
+        const [width, height] = profiles[document.querySelector('#profile').value];
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        const res = await fetch('/bundle');
+        if (!res.ok) throw new Error('无法加载示例 bundle');
+        view = await createInkView({ width, height, canvas, scaleFactor: devicePixelRatio || 1, layoutMode: 'bounded', appFps: 30 });
+        view.bindDomEvents({ canvas });
+        const scenario = document.querySelector('#scenario').value;
+        view.openBundle({
+          appId: 'rokid-ink-pager-preview',
+          files: await res.json(),
+          initialPage: 'pages/index/index',
+          query: { scenario },
+          hostOptions: { initialTarget: '_blank' },
+        });
+        canvas.focus();
+        status.textContent = `Ink ${getInkVersion()} · ${width}×${height} · 场景=${scenario} · 按 Enter 可进入绿色边框视窗高度/位置调节预览。`;
+      } catch (err) {
+        status.textContent = '预览失败：' + err.message;
+        console.error(err);
+      } finally {
+        busy = false;
+      }
+    }
+
+    function sendKey(code) {
+      const canvas = document.querySelector('#canvas');
+      canvas.focus();
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+      canvas.dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true, cancelable: true }));
+    }
+
+    document.querySelector('#scenario').onchange = openDemo;
+    document.querySelector('#profile').onchange = openDemo;
+    for (const [id, code] of [['#up', 'ArrowUp'], ['#down', 'ArrowDown'], ['#enter', 'Enter'], ['#back', 'Backspace']]) {
+      const btn = document.querySelector(id);
+      btn.onmousedown = (e) => e.preventDefault();
+      btn.onclick = () => sendKey(code);
+    }
+    openDemo();
+  </script>
+</body>
+</html>

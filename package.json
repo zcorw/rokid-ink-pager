@@ -1,0 +1,72 @@
+{
+  "name": "rokid-ink-pager",
+  "version": "0.1.0",
+  "license": "0BSD",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zcorw/rokid-ink-pager.git"
+  },
+  "homepage": "https://github.com/zcorw/rokid-ink-pager#readme",
+  "bugs": "https://github.com/zcorw/rokid-ink-pager/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "bin": {
+    "rokid-ink-pager": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Dependency-free CJK/Unicode pagination, viewport geometry, highlight slicing, and Ink text viewport toolkit for Rokid AIUI Pages.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./bundle": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/ink-pager.js"
+    },
+    "./text-wrap": "./src/text-wrap.js",
+    "./pagination": "./src/pagination.js",
+    "./layout": "./src/layout.js",
+    "./viewport": "./src/viewport.js"
+  },
+  "files": [
+    "src/",
+    "dist/ink-pager.js",
+    "components/",
+    "types/",
+    "cli.mjs",
+    "agent.mjs",
+    "copy-to-agent.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "rokid",
+    "aiui",
+    "ink",
+    "pagination",
+    "cjk",
+    "viewport",
+    "ar-glasses",
+    "text-reader"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "test": "node --test tests/*.test.js",
+    "preview": "node scripts/preview.mjs",
+    "preview:check": "aix check preview/agent"
+  },
+  "devDependencies": {
+    "@yodaos-pkg/aix-cli": "0.13.0",
+    "@yodaos-pkg/ink": "0.21.1"
+  }
+}
